@@ -53,3 +53,12 @@ type ChangePasswordRequest struct {
 	CurrentPassword string `json:"current_password"`
 	NewPassword     string `json:"new_password"`
 }
+
+// DeleteAccountRequest is the body for DELETE /api/users/me. Password is the
+// user's current password (confirmation). DeviceID is optional: when sent, the
+// bookmarks and push token stored for that device are deleted too, since
+// those tables are keyed by device_id rather than user_id.
+type DeleteAccountRequest struct {
+	Password string `json:"password"`
+	DeviceID string `json:"device_id"`
+}

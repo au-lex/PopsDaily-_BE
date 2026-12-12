@@ -321,3 +321,52 @@ func (h *AuthHandler) ChangePassword(c *fiber.Ctx) error {
 
 	return c.JSON(fiber.Map{"message": "password changed successfully"})
 }
+
+// DELETE /api/users/me
+// Requires auth. Permanently deletes the logged-in user's account and the
+// data tied to it (required by Google Play's account-deletion policy).
+// The current password is required as confirmation.
+func (h *AuthHandler) DeleteAccount(c *fiber.Ctx) error {
+	userID := c.Locals("user_id").(uint)
+
+	var req models.DeleteAccountRequest
+	if err := c.BodyParser(&req); err != nil {
+		log.Printf("delete-account: body parse error for user_id=%d: %v", userID, err)
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "invalid request body"})
+	}
+	if req.Password == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "password is required"})
+	}
+
+	var user models.User
+	if err := h.DB.First(&user, userID).Error; err != nil {
+		log.Printf("delete-account: user lookup failed for user_id=%d: %v", userID, err)
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "user not found"})
+	}
+
+	if !utils.CheckPasswordHash(req.Password, user.Password) {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "password is incorrect"})
+	}
+
+	// Delete everything in one transaction so we never end up half-deleted.
+	err := h.DB.Transaction(func(tx *gorm.DB) error {
+		if req.DeviceID != "" {
+			if err := tx.Where("device_id = ?", req.DeviceID).Delete(&models.Bookmark{}).Error; err != nil {
+				return err
+			}
+			if err := tx.Where("device_id = ?", req.DeviceID).Delete(&models.DeviceToken{}).Error; err != nil {
+				return err
+			}
+		}
+		if err := tx.Where("email = ?", user.Email).Delete(&models.PasswordResetOTP{}).Error; err != nil {
+			return err
+		}
+		return tx.Delete(&models.User{}, user.ID).Error
+	})
+	if err != nil {
+		log.Printf("delete-account: transaction failed for user_id=%d: %v", userID, err)
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "failed to delete account"})
+	}
+
+	return c.JSON(fiber.Map{"message": "account deleted successfully"})
+}

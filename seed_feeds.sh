@@ -1,6 +1,6 @@
 #!/bin/bash
 
-API="http://localhost:8080/api/feeds"
+API="https://popsdaily-be-production.up.railway.app/api/feeds"
 
 feeds=(
 
