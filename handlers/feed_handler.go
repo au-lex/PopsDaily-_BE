@@ -28,13 +28,13 @@ func (h *FeedHandler) CreateFeed(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "name and url are required"})
 	}
 
-feed := models.Feed{
-	Name:     req.Name,
-	Source:   req.Source,
-	URL:      req.URL,
-	Category: req.Category,
-	Active:   true,
-}
+	feed := models.Feed{
+		Name:     req.Name,
+		Source:   req.Source,
+		URL:      req.URL,
+		Category: req.Category,
+		Active:   true,
+	}
 
 	if err := h.DB.Create(&feed).Error; err != nil {
 		return c.Status(fiber.StatusConflict).JSON(fiber.Map{"error": "feed already exists or could not be saved: " + err.Error()})
@@ -84,7 +84,7 @@ func (h *FeedHandler) UpdateFeed(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "invalid request body"})
 	}
 	// Only allow specific fields to be patched
-	allowed := map[string]bool{"name": true, "url": true, "category": true, "active": true}
+	allowed := map[string]bool{"name": true, "url": true, "category": true, "active": true, "source": true}
 	safeUpdates := map[string]interface{}{}
 	for k, v := range updates {
 		if allowed[k] {

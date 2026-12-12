@@ -15,5 +15,6 @@ func RegisterUserRoutes(api fiber.Router, db *gorm.DB) {
 	users := api.Group("/users", middleware.RequireAuth)
 	users.Get("/me", authHandler.GetProfile)
 	users.Patch("/me", authHandler.UpdateProfile)
+	users.Delete("/me", authHandler.DeleteAccount)
 	users.Post("/change-password", authHandler.ChangePassword)
 }
